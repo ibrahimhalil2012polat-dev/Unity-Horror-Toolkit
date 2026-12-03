@@ -1,8 +1,8 @@
 {
   "name": "com.clasicstudio.horror-toolkit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "displayName": "Unity Horror Toolkit",
-  "description": "Reusable horror game components, NPC behaviour and optional LAN sample.",
+  "description": "Reusable horror game components, save/load, NPC behaviour and optional LAN sample.",
   "unity": "2022.3",
   "license": "MIT",
   "samples": [

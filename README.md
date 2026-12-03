@@ -6,6 +6,7 @@ MIT-licensed reusable Unity horror-game components. Independently implemented; n
 
 - Animated hinge doors, configurable locks, key inventory and collectible keys.
 - Door events, optional unlock/blocked sounds, missing-key feedback and explicit key pickup for custom interactions.
+- JSON save/load slots for key inventories, door states and flashlight charge/power state.
 - Timed power outages that restore original light states, plus player-triggered blackout zones.
 - Rechargeable flashlight with battery drain, low-battery status and collectible batteries.
 - Timed jumpscare presentation with one-shot player triggers and optional sound.
@@ -22,6 +23,12 @@ Targets Unity 2022.3 LTS and newer. Unity Editor compilation and runtime testing
 
 Alternatively, choose Add package from disk and select package.json in an extracted copy. The runtime has no third-party dependencies.
 
+## Save and load
+
+Add `SaveSystem` to an active GameObject. Add `HorrorSaveable` to each object whose state should persist, assign a unique permanent Save ID, and connect its optional KeyInventory, DoorController and FlashlightController references. Call `SaveSystem.Save("checkpoint_01")` and `SaveSystem.Load("checkpoint_01")` from a checkpoint or UI. Slots are JSON files in `Application.persistentDataPath`, including on Android.
+
+The module saves unique key IDs, door open/locked state and flashlight battery/on-off state. It does not load scenes, player transforms, arbitrary scripts, enemy state, pickup activation or network state. See [Save/Load setup](Documentation~/SaveLoad.md).
+
 ## Door and keys
 
 1. Create a hinge GameObject with the door mesh as a child, initially closed. Add DoorController to the hinge.
@@ -32,7 +39,7 @@ Alternatively, choose Add package from disk and select package.json in an extrac
 
 For optional audio, assign the door's Audio Source, Unlock Clip and Blocked Clip. Assign Pickup Clip on KeyPickup for a positional sound that survives pickup deactivation. Disable Collect On Trigger to collect keys only through your interaction script using pickup.TryCollect(playerInventory). Connect Missing Key and Collected events to UI or other scripts; they pass the key ID. See [key and lock setup](Documentation~/KeysAndLocks.md).
 
-Key IDs are trimmed and case-sensitive; inventory is in memory, with one entry per unique key. Pickups deactivate when a new key is collected. Duplicate keys are not collected. Lock() refuses to lock an open door; Unlock() is a scripted override. Opened/Closed events signal a target-state change, not completion of rotation. No collision avoidance, save/load or network synchronization is included.
+Key IDs are trimmed and case-sensitive; inventory is in memory until saved. Pickups deactivate when a new key is collected. Duplicate keys are not collected. Lock() refuses to lock an open door; Unlock() is a scripted override. Opened/Closed events signal a target-state change, not completion of rotation.
 
 ## Power outage
 
@@ -62,9 +69,9 @@ Install Netcode for GameObjects and Unity Transport first (NGO 1.8+ API target),
 
 ## Testing and contributions
 
-The package includes thirty Play Mode test cases covering doors, inventory, outages, flashlights, scares, audio and NPC sensing/decision states and raycast interaction. See [testing instructions](Documentation~/Testing.md) to enable and run them. Tests have been added but not executed in Unity yet. Reproducible bug reports and actual test results are welcome.
+The package includes Play Mode tests covering doors, inventory, outages, flashlights, scares, audio, NPC sensing/decision states, interaction and save/load. See [testing instructions](Documentation~/Testing.md) to enable and run them. Tests are authored but have not been executed in Unity yet.
 
-Version 0.7.0 is an early development version, not a production-ready release.
+Version 0.8.0 adds local JSON save slots for selected toolkit state. This is an early development version, not a production-ready release.
 
 ## License
 

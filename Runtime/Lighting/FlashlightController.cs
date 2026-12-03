@@ -7,9 +7,7 @@ namespace HorrorToolkit
     [DisallowMultipleComponent]
     public sealed class FlashlightController : MonoBehaviour
     {
-        [Serializable]
-        public sealed class BatteryLevelEvent : UnityEvent<float> { }
-
+        [Serializable] public sealed class BatteryLevelEvent : UnityEvent<float> { }
         [SerializeField] private Light flashlight;
         [SerializeField] private bool startOn;
         [SerializeField, Range(0f, 1f)] private float initialBattery = 1f;
@@ -19,7 +17,6 @@ namespace HorrorToolkit
         [SerializeField] private UnityEvent onTurnedOff = new UnityEvent();
         [SerializeField] private UnityEvent onBatteryDepleted = new UnityEvent();
         [SerializeField] private BatteryLevelEvent onBatteryChanged = new BatteryLevelEvent();
-
         private bool initialized;
         public bool IsOn { get; private set; }
         public float BatteryLevel { get; private set; }
@@ -28,9 +25,7 @@ namespace HorrorToolkit
         public UnityEvent TurnedOff => onTurnedOff;
         public UnityEvent BatteryDepleted => onBatteryDepleted;
         public BatteryLevelEvent BatteryChanged => onBatteryChanged;
-
         private void Awake() => Initialize();
-
         private void Initialize()
         {
             if (initialized) return;
@@ -40,7 +35,6 @@ namespace HorrorToolkit
             IsOn = startOn && BatteryLevel > 0f && flashlight != null && isActiveAndEnabled;
             ApplyLight();
         }
-
         private void Update()
         {
             if (!IsOn) return;
@@ -48,16 +42,8 @@ namespace HorrorToolkit
             float life = IsFinite(batteryLifeSeconds) ? Mathf.Max(0.01f, batteryLifeSeconds) : 120f;
             ConsumeBattery(Time.deltaTime / life);
         }
-
-        public void Toggle()
-        {
-            Initialize();
-            if (IsOn) TurnOff();
-            else TryTurnOn();
-        }
-
+        public void Toggle() { Initialize(); if (IsOn) TurnOff(); else TryTurnOn(); }
         public void TurnOn() => TryTurnOn();
-
         public bool TryTurnOn()
         {
             Initialize();
@@ -68,7 +54,6 @@ namespace HorrorToolkit
             onTurnedOn.Invoke();
             return true;
         }
-
         public void TurnOff()
         {
             Initialize();
@@ -77,25 +62,27 @@ namespace HorrorToolkit
             ApplyLight();
             onTurnedOff.Invoke();
         }
-
-        /// <summary>Consumes a normalized fraction of a full battery.</summary>
+        /// <summary>Restores charge and power state, emitting normal battery/power events.</summary>
+        public void RestoreState(float batteryLevel, bool turnOn)
+        {
+            Initialize();
+            TurnOff();
+            SetBattery(IsFinite(batteryLevel) ? Mathf.Clamp01(batteryLevel) : 1f);
+            if (turnOn) TryTurnOn();
+        }
         public bool ConsumeBattery(float amount)
         {
             Initialize();
             if (!IsFinite(amount) || amount <= 0f) return false;
             return SetBattery(BatteryLevel - amount);
         }
-
-        /// <summary>Restores a normalized fraction; false if the charge did not increase.</summary>
         public bool Recharge(float amount)
         {
             Initialize();
             if (!IsFinite(amount) || amount <= 0f) return false;
             return SetBattery(BatteryLevel + amount);
         }
-
         public void RechargeFull() => Recharge(1f);
-
         private bool SetBattery(float value)
         {
             float next = Mathf.Clamp01(value);
@@ -103,27 +90,14 @@ namespace HorrorToolkit
             bool depleted = next <= 0f && BatteryLevel > 0f;
             BatteryLevel = next;
             bool switchedOff = depleted && IsOn;
-            if (switchedOff)
-            {
-                IsOn = false;
-                ApplyLight();
-            }
+            if (switchedOff) { IsOn = false; ApplyLight(); }
             onBatteryChanged.Invoke(next);
             if (switchedOff) onTurnedOff.Invoke();
             if (depleted) onBatteryDepleted.Invoke();
             return true;
         }
-
-        private void ApplyLight()
-        {
-            if (flashlight != null) flashlight.enabled = IsOn;
-        }
-
-        private void OnDisable()
-        {
-            if (initialized) TurnOff();
-        }
-
+        private void ApplyLight() { if (flashlight != null) flashlight.enabled = IsOn; }
+        private void OnDisable() { if (initialized) TurnOff(); }
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }
