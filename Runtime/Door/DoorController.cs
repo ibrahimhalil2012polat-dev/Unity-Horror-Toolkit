@@ -18,15 +18,12 @@ namespace HorrorToolkit
         [SerializeField] private UnityEvent onLocked = new UnityEvent();
         [SerializeField] private UnityEvent onUnlocked = new UnityEvent();
         [SerializeField] private UnityEvent onBlocked = new UnityEvent();
-
         [Header("Optional audio and feedback")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip unlockClip;
         [SerializeField] private AudioClip blockedClip;
         [SerializeField] private UnityEvent<string> onMissingKey = new UnityEvent<string>();
-
         public UnityEvent<string> MissingKey => onMissingKey;
-
         private Quaternion closedRotation;
         private Quaternion targetRotation;
         private bool initialized;
@@ -37,9 +34,7 @@ namespace HorrorToolkit
         public UnityEvent Locked => onLocked;
         public UnityEvent Unlocked => onUnlocked;
         public UnityEvent Blocked => onBlocked;
-
         private void Awake() => Initialize();
-
         private void Initialize()
         {
             if (initialized) return;
@@ -50,17 +45,14 @@ namespace HorrorToolkit
             SetTarget();
             transform.localRotation = targetRotation;
         }
-
         private void Update()
         {
             transform.localRotation = Quaternion.RotateTowards(transform.localRotation,
                 targetRotation, Mathf.Max(1f, degreesPerSecond) * Time.deltaTime);
         }
-
         public void Toggle() { Initialize(); SetOpen(!IsOpen); }
         public void Open() => SetOpen(true);
         public void Close() => SetOpen(false);
-
         public void SetOpen(bool open)
         {
             Initialize();
@@ -68,16 +60,13 @@ namespace HorrorToolkit
             if (IsOpen == open) return;
             IsOpen = open;
             SetTarget();
-            if (open) onOpened.Invoke();
-            else onClosed.Invoke();
+            if (open) onOpened.Invoke(); else onClosed.Invoke();
         }
-
         private void SetTarget()
         {
             Vector3 axis = localAxis.sqrMagnitude > 0.0001f ? localAxis.normalized : Vector3.up;
             targetRotation = closedRotation * Quaternion.AngleAxis(IsOpen ? openAngle : 0f, axis);
         }
-
         public void Lock() => TryLock();
         public bool TryLock()
         {
@@ -88,8 +77,6 @@ namespace HorrorToolkit
             onLocked.Invoke();
             return true;
         }
-
-        // Explicit scripted override, e.g. a puzzle or remote switch.
         public void Unlock()
         {
             Initialize();
@@ -98,7 +85,6 @@ namespace HorrorToolkit
             PlayFeedback(unlockClip);
             onUnlocked.Invoke();
         }
-
         public bool TryUnlock(KeyInventory inventory)
         {
             Initialize();
@@ -108,28 +94,29 @@ namespace HorrorToolkit
             Unlock();
             return true;
         }
-
+        /// <summary>Restores a captured door state without requiring a key.</summary>
+        public void RestoreState(bool open, bool locked)
+        {
+            Initialize();
+            SetOpen(false);
+            Unlock();
+            if (open) SetOpen(true);
+            else if (locked) TryLock();
+        }
         private void PlayFeedback(AudioClip clip)
         {
-            if (audioSource != null && clip != null)
-                audioSource.PlayOneShot(clip);
+            if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
         }
-
         private void ReportBlocked()
         {
             PlayFeedback(blockedClip);
             onBlocked.Invoke();
             onMissingKey.Invoke(requiredKeyId == null ? string.Empty : requiredKeyId.Trim());
         }
-
         public void Interact(KeyInventory inventory)
         {
             Initialize();
-            if (IsLocked && !TryUnlock(inventory))
-            {
-                ReportBlocked();
-                return;
-            }
+            if (IsLocked && !TryUnlock(inventory)) { ReportBlocked(); return; }
             Toggle();
         }
     }
